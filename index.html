@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduling Simulator</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container header-container">
+            <h1 class="header-title">
+                <span class="material-icons">memory</span>
+                CPU Scheduling Simulator
+                <span class="version-badge">v1.0</span>
+            </h1>
+            <button id="helpButton" class="help-button">
+                <span class="material-icons">help_outline</span>
+                Algorithm Guide
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container main-content">
+        <div class="grid">
+            <!-- Control Panel -->
+            <div class="panel control-panel">
+                <h2 class="panel-title">Simulation Controls</h2>
+                
+                <!-- Algorithm Selection -->
+                <div class="control-group">
+                    <label for="algorithm">Scheduling Algorithm</label>
+                    <select id="algorithm" class="select-input">
+                        <option value="fcfs">First Come First Served (FCFS)</option>
+                        <option value="sjf">Shortest Job First (SJF)</option>
+                        <option value="roundrobin">Round Robin</option>
+                        <option value="priority">Priority Scheduling</option>
+                    </select>
+                    <div id="algorithmDescription" class="description-box"></div>
+                </div>
+                
+                <!-- Time Quantum (for Round Robin) -->
+                <div id="quantumControl" class="control-group" style="display: none;">
+                    <label for="quantum">Time Quantum (for Round Robin)</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="quantum" min="1" value="2" class="number-input">
+                        <span class="input-unit">time units</span>
+                    </div>
+                </div>
+                
+                <!-- Process Input Method Toggle -->
+                <div class="control-group">
+                    <label>Input Method</label>
+                    <div class="toggle-buttons">
+                        <button id="manualInputButton" class="toggle-button toggle-active">
+                            <span class="material-icons">edit</span>
+                            Manual
+                        </button>
+                        <button id="fileInputButton" class="toggle-button">
+                            <span class="material-icons">upload_file</span>
+                            File
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Manual Process Input -->
+                <div id="manualInputSection" class="control-group">
+                    <div class="process-header">
+                        <label>Process Data</label>
+                        <button id="addProcessButton" class="add-button">
+                            <span class="material-icons">add_circle</span>
+                            Add Process
+                        </button>
+                    </div>
+                    
+                    <div class="process-table">
+                        <div class="process-table-header">
+                            <div class="col-id">#</div>
+                            <div class="col-arrival">Arrival</div>
+                            <div class="col-burst">Burst</div>
+                            <div class="col-priority priority-column">Priority</div>
+                            <div class="col-actions"></div>
+                        </div>
+                        
+                        <div id="processRows" class="process-rows">
+                            <!-- Process rows will be added here dynamically -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- File Upload Input -->
+                <div id="fileInputSection" class="control-group" style="display: none;">
+                    <label>Upload Process Data File</label>
+                    <div id="dropZone" class="drop-zone">
+                        <span class="material-icons">upload_file</span>
+                        <p>Drag & drop a CSV or TXT file here, or</p>
+                        <button id="browseButton" class="browse-button">Browse Files</button>
+                        <input type="file" id="fileInput" accept=".csv,.txt" style="display: none;">
+                        <p class="file-format">
+                            Format: Each line should contain process data in the format:<br>
+                            arrival_time,burst_time,priority
+                        </p>
+                    </div>
+                    <div id="fileError" class="error-message" style="display: none;"></div>
+                </div>
+                
+                <!-- Run Simulation Section -->
+                <div class="run-simulation">
+                    <h2>Run Simulation</h2>
+                    <div class="simulation-buttons">
+                        <button id="startButton" class="sim-button start-button">
+                            <span class="material-icons">play_arrow</span>
+                            Start
+                        </button>
+                        <button id="pauseButton" class="sim-button pause-button" disabled>
+                            <span class="material-icons">pause</span>
+                            Pause
+                        </button>
+                        <button id="stepButton" class="sim-button step-button">
+                            <span class="material-icons">skip_next</span>
+                            Step
+                        </button>
+                        <button id="resetButton" class="sim-button reset-button">
+                            <span class="material-icons">restart_alt</span>
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-panels">
+                <!-- Visualization Panel -->
+                <div class="panel visualization-panel">
+                    <h2 class="panel-title">CPU Execution</h2>
+                    
+                    <div class="visualization-legend">
+                        <div class="legend-item">
+                            <div class="legend-color running"></div>
+                            <span>Running</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color waiting"></div>
+                            <span>Waiting</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color not-arrived"></div>
+                            <span>Not Arrived</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Current Time and Process -->
+                    <div class="current-status">
+                        <div>
+                            <span class="status-label">Current Time:</span>
+                            <span id="currentTime" class="time-value">0</span>
+                        </div>
+                        <div>
+                            <span class="status-label">Current Process:</span>
+                            <span id="currentProcess" class="process-badge none">None</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Gantt Chart -->
+                    <div class="chart-container">
+                        <h3 class="sub-title">Gantt Chart</h3>
+                        <div id="ganttChart" class="gantt-chart">
+                            <div class="gantt-blocks"></div>
+                            <div class="time-markers"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Ready Queue -->
+                    <div class="ready-queue-container">
+                        <h3 class="sub-title">Ready Queue</h3>
+                        <div class="ready-queue">
+                            <div class="queue-label">Head</div>
+                            <div id="readyQueue" class="queue-items">
+                                <div class="empty-queue">Empty</div>
+                            </div>
+                            <div class="queue-label">Tail</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Results Panel -->
+                <div class="panel results-panel">
+                    <h2 class="panel-title">Performance Metrics</h2>
+                    
+                    <!-- Summary Metrics Cards -->
+                    <div class="metrics-cards">
+                        <div class="metric-card">
+                            <div class="metric-label">Average Waiting Time</div>
+                            <div id="avgWaitingTime" class="metric-value">0</div>
+                            <div class="metric-unit">time units</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Average Turnaround Time</div>
+                            <div id="avgTurnaroundTime" class="metric-value">0</div>
+                            <div class="metric-unit">time units</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Total Execution Time</div>
+                            <div id="totalExecTime" class="metric-value">0</div>
+                            <div class="metric-unit">time units</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Process Table -->
+                    <div class="process-stats-container">
+                        <h3 class="sub-title">Process Details</h3>
+                        <div class="table-container">
+                            <table class="process-table">
+                                <thead>
+                                    <tr>
+                                        <th>Process</th>
+                                        <th>Arrival Time</th>
+                                        <th>Burst Time</th>
+                                        <th>Priority</th>
+                                        <th>Completion Time</th>
+                                        <th>Turnaround Time</th>
+                                        <th>Waiting Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="processStatsBody">
+                                    <tr>
+                                        <td colspan="7" class="empty-table">Run the simulation to see process details</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Algorithm Info Modal -->
+    <div id="algorithmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>CPU Scheduling Algorithms</h2>
+                <span id="closeModal" class="close-button">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="algorithm-info">
+                    <h3>First Come First Served (FCFS)</h3>
+                    <p>The simplest scheduling algorithm. Processes are executed in the order they arrive in the ready queue. It is non-preemptive, meaning once a process starts execution, it continues until completion.</p>
+                    <ul>
+                        <li>Non-preemptive</li>
+                        <li>Easy to implement</li>
+                        <li>Can cause "convoy effect" where short processes wait for long processes</li>
+                    </ul>
+                </div>
+                
+                <div class="algorithm-info">
+                    <h3>Shortest Job First (SJF)</h3>
+                    <p>Processes are executed based on their burst time, with the shortest job getting priority. This algorithm minimizes average waiting time but can lead to starvation of longer processes.</p>
+                    <ul>
+                        <li>Can be preemptive or non-preemptive</li>
+                        <li>Optimal for minimizing average waiting time</li>
+                        <li>Requires knowledge of burst time in advance</li>
+                    </ul>
+                </div>
+                
+                <div class="algorithm-info">
+                    <h3>Round Robin (RR)</h3>
+                    <p>Each process is assigned a fixed time slice or quantum. If a process doesn't complete within its time quantum, it's preempted and placed at the back of the ready queue.</p>
+                    <ul>
+                        <li>Preemptive</li>
+                        <li>Fair allocation of CPU time</li>
+                        <li>Performance depends on time quantum selection</li>
+                    </ul>
+                </div>
+                
+                <div class="algorithm-info">
+                    <h3>Priority Scheduling</h3>
+                    <p>Each process is assigned a priority, and the CPU is allocated to the process with the highest priority. Equal-priority processes are scheduled in FCFS order.</p>
+                    <ul>
+                        <li>Can be preemptive or non-preemptive</li>
+                        <li>Allows for important processes to run first</li>
+                        <li>Can lead to starvation of lower priority processes</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
